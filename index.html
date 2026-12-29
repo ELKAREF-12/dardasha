@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دردشة صغيرة</title>
+<meta name="theme-color" content="#f4efec">
+<meta name="description" content="دردشة صغيرة بالذكاء الاصطناعي">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="دردشة">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: #f4efec;
+    color: #4d3533;
+    font-family: system-ui, -apple-system, "Segoe UI", "Noto Naskh Arabic", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding-top: env(safe-area-inset-top);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #fdfcfb;
+    border-bottom: 1px solid rgba(77,53,51,0.1);
+  }
+  .top h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  .reset {
+    border: 1px solid rgba(77,53,51,0.1);
+    background: transparent;
+    color: rgba(77,53,51,0.7);
+    border-radius: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
+  }
+  .reset:disabled { opacity: 0.4; }
+  .chat {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    overscroll-behavior: contain;
+  }
+  .empty { margin: auto; color: rgba(77,53,51,0.5); font-size: 14px; text-align: center; }
+  .bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mine { align-self: flex-start; background: #4d3533; color: #fdfcfb; border-end-start-radius: 4px; }
+  .theirs { align-self: flex-end; background: #f6f2ef; color: #4d3533; border-end-end-radius: 4px; }
+  .notice { align-self: stretch; max-width: 100%; background: #f6f2ef; color: rgba(77,53,51,0.7); font-size: 14px; }
+  .error {
+    margin: 0 16px 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(237,49,62,0.1);
+    color: #ed313e;
+    font-size: 13px;
+  }
+  .composer {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fdfcfb;
+    border-top: 1px solid rgba(77,53,51,0.1);
+  }
+  #draft {
+    flex: 1 1 auto;
+    min-height: 44px;
+    max-height: 120px;
+    padding: 10px 12px;
+    border: 1px solid rgba(77,53,51,0.1);
+    border-radius: 8px;
+    background: #fff;
+    color: #4d3533;
+    font: inherit;
+    resize: none;
+  }
+  #draft:focus-visible { outline: 2px solid #73a89a; outline-offset: 1px; }
+  #send {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #4d3533;
+    color: #fdfcfb;
+    font: inherit;
+    font-weight: 600;
+  }
+  #send:disabled { opacity: 0.4; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>دردشة صغيرة</h1>
+  <button id="reset" class="reset" type="button">محادثة جديدة</button>
+</header>
+
+<main id="chat" class="chat">
+  <p id="empty" class="empty">اكتب سؤالك تحت، والرد هيظهر هنا.</p>
+</main>
+
+<p id="error" class="error" role="alert" hidden></p>
+
+<div class="composer">
+  <textarea id="draft" rows="1" dir="auto" placeholder="اكتب سؤالك هنا" aria-label="رسالتك"></textarea>
+  <button id="send" type="button">إرسال</button>
+</div>
+
+<script src="server.js"></script>
+<script>
+(function () {
+  var chat = document.getElementById('chat');
+  var empty = document.getElementById('empty');
+  var errorEl = document.getElementById('error');
+  var draftEl = document.getElementById('draft');
+  var sendBtn = document.getElementById('send');
+  var resetBtn = document.getElementById('reset');
+
+  var NO_SERVER = 'لسه مفيش سيرفر متوصل. حط لينك السيرفر في ملف server.js.';
+  var messages = [];
+  var busy = false;
+
+  function bubble(role, text) {
+    var el = document.createElement('div');
+    el.className = 'bubble ' + (role === 'user' ? 'mine' : 'theirs');
+    el.setAttribute('dir', 'auto');
+    el.textContent = text;
+    return el;
+  }
+
+  function toBottom() { chat.scrollTop = chat.scrollHeight; }
+
+  function updateEmpty() {
+    empty.style.display = messages.length === 0 ? '' : 'none';
+    resetBtn.disabled = messages.length === 0 || busy;
+  }
+
+  function send() {
+    var text = draftEl.value.trim();
+    if (!text || busy) return;
+
+    draftEl.value = '';
+    errorEl.hidden = true;
+    messages.push({ role: 'user', text: text });
+    chat.appendChild(bubble('user', text));
+    updateEmpty();
+
+    var pending = bubble('model', 'بيكتب');
+    chat.appendChild(pending);
+    toBottom();
+
+    if (!window.SERVER_URL) {
+      pending.className = 'bubble notice';
+      pending.textContent = NO_SERVER;
+      messages.pop();
+      updateEmpty();
+      toBottom();
+      return;
+    }
+
+    busy = true;
+    sendBtn.disabled = true;
+    resetBtn.disabled = true;
+
+    fetch(window.SERVER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        contents: messages.map(function (m) {
+          return { role: m.role, parts: [{ text: m.text }] };
+        })
+      })
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (data.error) throw new Error(String(data.error));
+        var answer = String(data.text || '');
+        pending.className = 'bubble theirs';
+        pending.textContent = answer || 'مفيش رد رجع من السيرفر.';
+        messages.push({ role: 'model', text: answer });
+      })
+      .catch(function (err) {
+        pending.remove();
+        errorEl.textContent = 'مش قادر أوصل للسيرفر. اللي رجع: ' + (err && err.message ? err.message : err);
+        errorEl.hidden = false;
+      })
+      .then(function () {
+        busy = false;
+        sendBtn.disabled = false;
+        updateEmpty();
+        toBottom();
+      });
+  }
+
+  sendBtn.addEventListener('click', send);
+
+  draftEl.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      send();
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    if (busy) return;
+    messages = [];
+    Array.prototype.slice.call(chat.querySelectorAll('.bubble')).forEach(function (el) { el.remove(); });
+    errorEl.hidden = true;
+    updateEmpty();
+  });
+
+  updateEmpty();
+})();
+</script>
+</body>
+</html>

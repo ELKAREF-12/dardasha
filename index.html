@@ -242,6 +242,10 @@
     <p>هيتسجل على التليفون بس، ومش هسألك تاني.</p>
     <input id="nameinput" type="text" dir="auto" placeholder="اكتب اسمك" autocomplete="name" />
     <button id="namesave" type="button">يلا بينا</button>
+    <div id="googlesignin" hidden>
+      <div class="ordiv"><span>أو</span></div>
+      <div id="gbtn"></div>
+    </div>
   </div>
 </div>
 <style>
@@ -251,6 +255,9 @@
   .namecard h2 { margin: 0 0 6px; font-size: 20px; }
   .namecard p { margin: 0 0 16px; font-size: 13px; color: rgba(77,53,51,0.65); }
   #nameinput { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(77,53,51,0.2); border-radius: 12px; font: inherit; text-align: center; }
+  .ordiv { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: rgba(77,53,51,0.45); font-size: 13px; }
+  .ordiv::before, .ordiv::after { content: ""; flex: 1; height: 1px; background: rgba(77,53,51,0.15); }
+  #gbtn { display: flex; justify-content: center; min-height: 0; }
   #namesave { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #4d3533; color: #fdfcfb; font: inherit; font-weight: 600; }
 </style>
 <script>
@@ -283,6 +290,47 @@
   } else {
     gate.hidden = false;
     setTimeout(function () { try { input.focus(); } catch (e) {} }, 300);
+    startGoogle();
+  }
+
+  var GOOGLE_CLIENT_ID = '977187382717-7250mlqvvbe83qnk251qqcjg3e383q24.apps.googleusercontent.com';
+
+  function startGoogle() {
+    var wrap = document.getElementById('googlesignin');
+    var holder = document.getElementById('gbtn');
+    if (!wrap || !holder) return;
+    var tries = 0;
+    (function ready() {
+      tries++;
+      if (!(window.google && google.accounts && google.accounts.id)) {
+        if (tries < 40) { setTimeout(ready, 250); }
+        return;
+      }
+      try {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          callback: function (resp) {
+            try {
+              var part = resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+              var payload = JSON.parse(decodeURIComponent(escape(atob(part))));
+              var nm = (payload.given_name || payload.name || '').trim();
+              if (!nm) throw new Error('no name');
+              try { localStorage.setItem(KEY, nm); } catch (e) {}
+              gate.hidden = true;
+              greet(nm);
+            } catch (e) {
+              wrap.hidden = true;
+            }
+          }
+        });
+        google.accounts.id.renderButton(holder, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ar' });
+        wrap.hidden = false;
+      } catch (e) {
+        wrap.hidden = true;
+      }
+    })();
   }
 
   function submit() {
@@ -373,5 +421,6 @@
   }, true);
 })();
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 </html>

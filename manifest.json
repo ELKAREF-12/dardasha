@@ -1,6 +1,6 @@
 {
-  "name": "دردشة صغيرة",
-  "short_name": "دردشة",
+  "name": "Zaki AI",
+  "short_name": "Zaki",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

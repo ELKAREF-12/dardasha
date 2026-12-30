@@ -274,6 +274,8 @@
     b.className = 'bubble theirs';
     b.textContent = '\u0625\u0632\u064a\u0643 \u064a\u0627 ' + name + ' \ud83d\udc4b';
     chat.appendChild(b);
+    var ph = document.getElementById('empty');
+    if (ph) ph.style.display = 'none';
     try {
       if (window.speechSynthesis) {
         var u = new SpeechSynthesisUtterance('\u0625\u0632\u064a\u0643 \u064a\u0627 ' + name);

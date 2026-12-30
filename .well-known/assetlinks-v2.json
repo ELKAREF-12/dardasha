@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.elkaref_12.zaki",
+        "sha256_cert_fingerprints": ["69:2D:FB:FD:DA:8F:BB:D7:22:38:4E:CE:FA:24:04:DE:67:BA:CD:88:3F:00:39:4C:69:72:C9:0F:17:96:C8:ED"]
+      }
+    }]

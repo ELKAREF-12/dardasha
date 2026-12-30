@@ -236,5 +236,65 @@
   updateEmpty();
 })();
 </script>
+<div id="namegate" hidden>
+  <div class="namecard">
+    <h2>اسمك إيه؟</h2>
+    <p>هيتسجل على التليفون بس، ومش هسألك تاني.</p>
+    <input id="nameinput" type="text" dir="auto" placeholder="اكتب اسمك" autocomplete="name" />
+    <button id="namesave" type="button">يلا بينا</button>
+  </div>
+</div>
+<style>
+  #namegate { position: fixed; inset: 0; background: rgba(77,53,51,0.55); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 50; }
+  #namegate[hidden] { display: none; }
+  .namecard { background: #fdfcfb; color: #4d3533; border-radius: 20px; padding: 24px 20px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.25); }
+  .namecard h2 { margin: 0 0 6px; font-size: 20px; }
+  .namecard p { margin: 0 0 16px; font-size: 13px; color: rgba(77,53,51,0.65); }
+  #nameinput { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(77,53,51,0.2); border-radius: 12px; font: inherit; text-align: center; }
+  #namesave { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #4d3533; color: #fdfcfb; font: inherit; font-weight: 600; }
+</style>
+<script>
+(function () {
+  var KEY = 'zaki_name';
+  var gate = document.getElementById('namegate');
+  var input = document.getElementById('nameinput');
+  var save = document.getElementById('namesave');
+  var chat = document.getElementById('chat');
+
+  function greet(name) {
+    if (!name) return;
+    var b = document.createElement('div');
+    b.className = 'bubble theirs';
+    b.textContent = '\u0625\u0632\u064a\u0643 \u064a\u0627 ' + name + ' \ud83d\udc4b';
+    chat.appendChild(b);
+    try {
+      if (window.speechSynthesis) {
+        var u = new SpeechSynthesisUtterance('\u0625\u0632\u064a\u0643 \u064a\u0627 ' + name);
+        u.lang = 'ar-EG';
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  var stored = '';
+  try { stored = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (stored) {
+    greet(stored);
+  } else {
+    gate.hidden = false;
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 300);
+  }
+
+  function submit() {
+    var name = (input.value || '').trim();
+    if (!name) { input.focus(); return; }
+    try { localStorage.setItem(KEY, name); } catch (e) {}
+    gate.hidden = true;
+    greet(name);
+  }
+  save.addEventListener('click', submit);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+})();
+</script>
 </body>
 </html>
